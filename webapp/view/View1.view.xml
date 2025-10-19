@@ -1,0 +1,469 @@
+<!-- <mvc:View controllerName="namespace.sbpareimaginedui.controller.View1"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m">
+    <Page id="page" title="{i18n>title}">
+    </Page>
+</mvc:View> -->
+
+
+<mvc:View xmlns:mvc="sap.ui.core.mvc"
+          xmlns="sap.m"
+          xmlns:core="sap.ui.core"
+          xmlns:viz="sap.viz.ui5.controls"
+          xmlns:viz.feeds="sap.viz.ui5.controls.common.feeds"
+          xmlns:viz.data="sap.viz.ui5.data"
+          xmlns:f="sap.f"
+          xmlns:fb="sap.ui.comp.filterbar"
+          controllerName="namespace.sbpareimaginedui.controller.View1"
+          xmlns:json="http://www.w3.org/2005/Atom"
+          xmlns:card="sap.f.cards"
+          xmlns:controls="sap.ui.core.Control"
+          xmlns:layout="sap.ui.layout"
+           >
+
+    
+    <f:DynamicPage id="dynamicPage" backgroundDesign="Solid">
+
+        <f:title>
+            <f:DynamicPageTitle>
+                <f:heading>
+                    <VBox>
+                        <Title text="Analytics Application" wrapping="true"/>
+                    </VBox>
+                </f:heading>
+            </f:DynamicPageTitle>
+        </f:title>
+
+        <!-- Header with FilterBar -->
+        <f:header>
+            <f:DynamicPageHeader pinnable="false">
+                <f:content>
+                <VBox items="{appModel>/botMessage}">
+                <MessageStrip 
+            id="warningMessageStrip" 
+            text="{appModel>message/tenantMessage}" 
+            type="Warning" 
+            showCloseButton="true"
+            showIcon="true"
+            visible="{appModel>message/needAdditionalAgent}"
+            class="sapUiSmallMargin"/>
+                </VBox>
+                
+                    <fb:FilterBar id="filterBar" useToolbar="false" showClearOnFB="false" 
+                                   showRestoreOnFB="false"  
+                                    showFilterConfiguration="false"
+                                   showGoOnFB="false">
+                        <!-- Date Range Selection -->
+                        <fb:filterGroupItems>  
+                         <fb:FilterGroupItem name="Date" groupName="Group0" label="Date" visibleInFilterBar="true">
+                          <fb:control> 
+                        <DateRangeSelection
+                            id="dateTimePicker"
+                            change="onDateChange"
+                            displayFormat="yyyy-MM-dd"
+                            valueFormat="yyyy-MM-dd"
+                            value="{/selectedDateTime}"
+                            width="20%"
+                            placeholder="Select Date and Time"/>
+                            </fb:control> 
+                             </fb:FilterGroupItem>
+
+
+                          <fb:FilterGroupItem name="Tenant" groupName="Group0" label="Tenant" visibleInFilterBar="true">
+                          <fb:control> 
+                            
+                            <MultiInput width="100%" id="multiInput"
+                                        value=""
+                                        suggestionItems="{
+                                            path: 'wfModel>/Destinations',
+                                            sorter: { path: 'wfModel>display_Name' }
+                                        }"
+                                        valueHelpRequest="handleValueHelp"
+                                        tokenUpdate="onTokenUpdate">
+                                <core:Item key="{wfModel>dest_name}" text="{wfModel>display_Name}" />
+                            </MultiInput>
+                            </fb:control> 
+                             </fb:FilterGroupItem>
+
+                        <!-- MultiComboBox for Status Filtration -->
+                        <fb:FilterGroupItem name="Status" groupName="Group0" label="Status" visibleInFilterBar="true">
+                          <fb:control> 
+                        <MultiComboBox 
+                            placeholder="Select one or more status" 
+                            width="20%" 
+                            id="myMultiComboBoxs" 
+                            selectedKeys="ERRONEOUS,RUNNING,SUSPENDED,COMPLETED,CANCELED" 
+                            selectionChange=".onSelectionChange"
+                            showSelectAll="true">
+                            <core:Item key="CANCELED" text="Canceled"/>   
+                            <core:Item key="COMPLETED" text="Completed"/>
+                            <core:Item key="ERRONEOUS" text="Erroneous"/>    
+                            <core:Item key="RUNNING" text="Running"/>
+                            <core:Item key="SUSPENDED" text="Suspended"/>               
+                        </MultiComboBox>
+                         </fb:control> 
+                        </fb:FilterGroupItem >
+                        </fb:filterGroupItems>  
+                    </fb:FilterBar>
+                </f:content>
+            </f:DynamicPageHeader>
+        </f:header>
+
+        <!-- Dynamic Page Content -->
+        <f:content>
+            <VBox>
+             
+                <ScrollContainer horizontal="false" vertical="true" height="100%">
+                    <IconTabBar select=".onIconTabFilterSelect">
+                        <items>
+                            <IconTabFilter text="Process Overview" design="Horizontal" key="overview" icon="sap-icon://overview-chart">
+                                <VBox width="100%" justifyContent="SpaceAround">
+                                    <!-- Overview Counts -->
+                                    <HBox justifyContent="SpaceAround" width="100%">
+                                        <VBox alignItems="Center">
+                                            <Text text="Failed Requests" class="headerText"/>
+                                            <Text text="{pieModel>/ErroneousCount}" class="textCritical"/>
+                                        </VBox>
+                                        <VBox alignItems="Center">
+                                            <Text text="Total Requests" class="headerText"/>
+                                            <Text text="{lineModel>/TotalLogs}" class="textNeutral"/>
+                                        </VBox>
+                                        <VBox alignItems="Center">
+                                            <Text text="Running Requests" class="headerText"/>
+                                            <Text text="{pieModel>/RunningCount}" class="textNeutral"/>
+                                        </VBox>
+                                        <VBox alignItems="Center">
+                                            <Text text="Completed Requests" class="headerText"/>
+                                            <Text text="{pieModel>/CompletedCount}" class="textCompleted"/>
+                                        </VBox>
+                                        <VBox alignItems="Center">
+                                            <Text text="Canceled Requests" class="headerText"/>
+                                            <Text text="{pieModel>/CanceledCount}" class="textNeutral"/>
+                                        </VBox>
+                                        <VBox alignItems="Center">
+                                            <Text text="Suspended Requests" class="headerText"/>
+                                            <Text text="{pieModel>/SuspendedCount}" class="textNeutral"/>
+                                        </VBox>
+                                    </HBox>
+                                    
+                                    
+                                        <!-- Line Chart -->
+                                        <!-- <VBox width="45%">
+                                            <viz:VizFrame id="idLineChart" vizType="line" height="400px" width="100%" >
+                                                <viz:dataset>
+                                                    <viz.data:FlattenedDataset data="{lineModel>/LineData}">
+                                                        <viz.data:dimensions>
+                                                            <viz.data:DimensionDefinition name="Timestamp" value="{lineModel>Timestamp}"/>
+                                                        </viz.data:dimensions>
+                                                        <viz.data:measures>
+                                                            <viz.data:MeasureDefinition name="Process Count" value="{lineModel>ProcessCount}"/>
+                                                        </viz.data:measures>
+                                                    </viz.data:FlattenedDataset>
+                                                </viz:dataset>
+                                                <viz:feeds>
+                                                    <viz.feeds:FeedItem uid="categoryAxis" type="Dimension" values="Timestamp"/>
+                                                    <viz.feeds:FeedItem uid="valueAxis" type="Measure" values="Process Count"/>
+                                                </viz:feeds>
+                                               
+                                            </viz:VizFrame>
+                                             <viz:Popover id="lineChartPopover" />
+                                        </VBox> -->
+
+
+    <!-- Add height to create space -->
+    <VBox height="20px"/>
+
+<HBox justifyContent="SpaceAround" width="100%">
+    <!-- Flip Container for Line Chart and Bar Chart -->
+    <VBox id="flipContainer" class="flip-container" width="45%">
+
+
+    <!-- <f:Card   width="40vw" id="flipContainer" class="flip-container" height="400px">
+                                <f:content> -->
+        <VBox class="flipper">
+            <!-- Front Side (Line Chart) -->
+            <VBox id="lineChartContainer" class="flip-front" visible="true" width="100%">
+            <f:Card width="100%" height="100%" class="chartCard">
+                
+                <f:content>
+                <viz:VizFrame id="idLineChart" vizType="line" height="400px" width="100%" selectData="onSelectLineChart" legendVisible="false">
+                    <viz:dataset>
+                        <viz.data:FlattenedDataset data="{lineModel>/LineData}">
+                            <viz.data:dimensions>
+                                <viz.data:DimensionDefinition name="Timestamp" value="{lineModel>Timestamp}"/>
+                            </viz.data:dimensions>
+                            <viz.data:measures>
+                                <viz.data:MeasureDefinition name="Process Count" value="{lineModel>ProcessCount}"/>
+                            </viz.data:measures>
+                        </viz.data:FlattenedDataset>
+                    </viz:dataset>
+                    <viz:feeds>
+                        <viz.feeds:FeedItem uid="categoryAxis" type="Dimension" values="Timestamp"/>
+                        <viz.feeds:FeedItem uid="valueAxis" type="Measure" values="Process Count"/>
+                    </viz:feeds>
+                </viz:VizFrame>
+                </f:content>
+            </f:Card>
+            </VBox>
+           
+
+            <!-- Back Side (Bar Chart) -->
+            <VBox id="barChartContainer" class="flip-back" visible="false" width="100%">
+                <!-- <Button icon="sap-icon://nav-back" press="onBackToLineChart" id="bck2line" class="overlayButton"/> -->
+                <Button icon="sap-icon://nav-back" press="onBackToLineChart" id="bck2line" class="overlayButton"/>
+                <f:Card width="100%" height="100%" class="chartCard">
+                <f:content>
+                <viz:VizFrame id="idBarChart" height="400px" width="100%" selectData="onSelectBarChart" legendVisible="false">
+                    <viz:dataset>
+                        <viz.data:FlattenedDataset data="{barModel>/BarData}">
+                            <viz.data:dimensions>
+                                <viz.data:DimensionDefinition name="Tenant" value="{barModel>Category}"/>
+                            </viz.data:dimensions>
+                            <viz.data:measures>
+                                <viz.data:MeasureDefinition name="Value" value="{barModel>Value}"/>
+                            </viz.data:measures>
+                        </viz.data:FlattenedDataset>
+                    </viz:dataset>
+                    <viz:feeds>
+                        <viz.feeds:FeedItem uid="categoryAxis" type="Dimension" values="Tenant"/>
+                        <viz.feeds:FeedItem uid="valueAxis" type="Measure" values="Value"/>
+                    </viz:feeds>
+                </viz:VizFrame>
+                 </f:content>
+            </f:Card>
+            </VBox>
+        </VBox>
+         <!-- </f:content>
+            </f:Card> -->
+    </VBox>
+    
+ <VBox id="flippContainer" class="flip-container" width="45%">
+    <VBox class="flipper">
+        <!-- Front: Pie Chart Card -->
+        <VBox id="pieChartContainer" class="flip-front" visible="true" width="100%">
+            <f:Card width="100%" height="100%" class="chartCard">
+                
+                <f:content>
+                    <viz:VizFrame id="idVizFramePie" height="400px" width="100%" selectData="onPieSelect" uiConfig="{applicationSet:'fiori'}" vizType="pie">
+                        <viz:dataset>
+                            <viz.data:FlattenedDataset data="{pieModel>/PieData}">
+                                <viz.data:dimensions>
+                                    <viz.data:DimensionDefinition name="ProcessName" value="{pieModel>Status}" />
+                                </viz.data:dimensions>
+                                <viz.data:measures>
+                                    <viz.data:MeasureDefinition name="Error Count" value="{pieModel>Count}" />
+                                </viz.data:measures>
+                            </viz.data:FlattenedDataset>
+                        </viz:dataset>
+                        <viz:feeds>
+                            <viz.feeds:FeedItem uid="size" type="Measure" values="Error Count" />
+                            <viz.feeds:FeedItem uid="color" type="Dimension" values="ProcessName" />
+                        </viz:feeds>
+                    </viz:VizFrame>
+                </f:content>
+            </f:Card>
+        </VBox>
+
+        <!-- Back: Donut Chart Card -->
+        <VBox id="donutChartContainer" class="flip-back" visible="false" width="100%">
+         <Button icon="sap-icon://nav-back" press="onBackToPieChart" class="overlayButton" />
+            <f:Card width="100%" height="100%" class="chartCard">
+                <f:content>
+                   
+                    <viz:VizFrame id="idDonutChart" height="400px" width="100%" vizType="donut">
+                        <viz:dataset>
+                            <viz.data:FlattenedDataset data="{donutModel>/DonutData}">
+                                <viz.data:dimensions>
+                                    <viz.data:DimensionDefinition name="Category" value="{donutModel>Category}" />
+                                </viz.data:dimensions>
+                                <viz.data:measures>
+                                    <viz.data:MeasureDefinition name="Value" value="{donutModel>Value}" />
+                                </viz.data:measures>
+                            </viz.data:FlattenedDataset>
+                        </viz:dataset>
+                        <viz:feeds>
+                            <viz.feeds:FeedItem uid="size" type="Measure" values="Value" />
+                            <viz.feeds:FeedItem uid="color" type="Dimension" values="Category" />
+                        </viz:feeds>
+                    </viz:VizFrame>
+                </f:content>
+            </f:Card>
+        </VBox>
+    </VBox>
+</VBox>
+
+</HBox>
+
+</VBox>
+
+                            </IconTabFilter>
+
+                            <IconTabFilter key="tab1" design="Horizontal" text="Automation Overview" icon="sap-icon://tree">
+                    <VBox>
+
+                        <HBox class="ResponsiveGridLayout" justifyContent="Center">
+                            <!-- <MultiInput width="100%" id="multiInput"
+                                        value=""
+                                        suggestionItems="{
+                                            path: 'wfModel>/Destinations',
+                                            sorter: { path: 'wfModel>display_Name' }
+                                        }"
+                                        valueHelpRequest="handleValueHelp"
+                                        tokenUpdate="onTokenUpdate">
+                                <core:Item key="{wfModel>dest_name}" text="{wfModel>display_Name}" />
+                            </MultiInput> -->
+                            <!-- <DateRangeSelection id="dateRangeSelectorId"
+                                                displayFormat="long" 
+                                                change="onDateRangeChange" 
+                                                valueFormat="yyyy-MM-dd"
+                                                dateValue="{dateModel>/startDate}"
+                                                secondDateValue="{dateModel>/endDate}" width="20vw"/> -->
+                        </HBox>
+                                                <!-- <layout:Grid width="100%" hSpacing="1" vSpacing="1" visible="true"> -->
+                        <VBox backgroundDesign="Transparent" class="sapUiTinyMarginTopBottom">
+                                <HBox justifyContent="SpaceBetween" class="sapUiSmallMarginBottom" alignContent="Center">
+                                    <VBox alignContent="Center">
+                                        <Text text="Total Failed Automations" class="sapUiTinyMarginBottom failedText"/>
+                                        <Text text="{automationDetailsModel>/totalFailedCount}" class="sapUiTinyMarginBottom failedcount"/>
+                                    </VBox>
+                                    <VBox alignContent="Center">
+                                        <Text text="Total Completed Automations" class="sapUiTinyMarginBottom automationCount"/>
+                                        <Text text="{automationDetailsModel>/completedCount}" class="sapUiTinyMarginBottom countresponse"/>
+                                    </VBox>
+                                    <VBox alignContent="Center">
+                                        <Text text="Total Execution Time(in s)" class="sapUiTinyMarginBottom responsetimeText"/>
+                                        <Text text="{automationDetailsModel>/totalExecutionTime}" class="sapUiTinyMarginBottom countresponsetime"/>
+                                    </VBox>
+                                    <VBox alignContent="Center">
+                                        <Text text="Total Running Automations" class="sapUiTinyMarginBottom automationCount"/>
+                                        <Text text="{automationDetailsModel>/runningCount}" class="sapUiTinyMarginBottom countrunning"/>
+                                    </VBox>
+                                </HBox>
+
+                                <HBox justifyContent="SpaceBetween" alignContent="Stretch">
+
+                            <f:Card   width="27vw" class="sapUiMediumMarginBottom" height="400px">
+                                <f:content>
+                                    <VBox>
+                                        <!-- <Text text="Failed Automations Over Time" class="sapUiSmallMarginBottom sapUiLargeFont textStatus"/> -->
+                                        <viz:VizFrame id="lineChart" vizType="stacked_column" height="370px" width="26vw">
+                                            <viz:dataset>
+                                                <viz.data:FlattenedDataset data="{automationDetailsModel>/failedCountsByTenant}">
+                                                    <viz.data:dimensions>
+                                                        <viz.data:DimensionDefinition name="Execution Date" value="{automationDetailsModel>executionDate}" />
+                                                        <viz.data:DimensionDefinition name="Tenant" value="{automationDetailsModel>tenant}" />
+                                                    </viz.data:dimensions>
+                                                    <viz.data:measures>
+                                                        <viz.data:MeasureDefinition name="FailedCount" value="{automationDetailsModel>failedCount}" />
+                                                    </viz.data:measures>
+                                                </viz.data:FlattenedDataset>
+                                            </viz:dataset>
+                                            <viz:feeds>
+                                                <viz.feeds:FeedItem uid="valueAxis" type="Measure" values="FailedCount" />
+                                                <viz.feeds:FeedItem uid="categoryAxis" type="Dimension" values="Execution Date" />
+                                                <viz.feeds:FeedItem uid="color" type="Dimension" values="Tenant" />
+                                            </viz:feeds>
+                                        </viz:VizFrame>
+                                    </VBox>
+                                </f:content>
+                            </f:Card>
+                            <f:Card   width="27vw" height="400px">
+                                <f:content>
+                                    <VBox >
+                                        <!-- <Text text="Executed Automations Analysis" class="sapUiSmallMarginBottom sapUiLargeFont responseText"/> -->
+                                        <viz:VizFrame id="maxResponseTimeChart" height="370px" width="26vw" vizType="stacked_column">
+                                            <viz:dataset>
+                                                <viz.data:FlattenedDataset data="{automationDetailsModel>/flattenedChartData}">
+                                                   <viz.data:measures>
+                                                    <viz.data:MeasureDefinition
+                                                        name="Completed Count"
+                                                        value="{automationDetailsModel>completedCount}" />
+                                                    <viz.data:MeasureDefinition
+                                                        name="Status"
+                                                        value="{automationDetailsModel>status}" />
+                                                </viz.data:measures>
+                                                    <viz.data:dimensions>
+                                                    <viz.data:DimensionDefinition
+                                                        name="Execution Date"
+                                                        value="{automationDetailsModel>executionDate}" />
+                                                    <viz.data:DimensionDefinition
+                                                        name="Tenant"
+                                                        value="{automationDetailsModel>tenant}" />
+                                                </viz.data:dimensions>       
+                                                </viz.data:FlattenedDataset>
+                                            </viz:dataset>
+                                            <viz:feeds>
+                                                <viz.feeds:FeedItem
+                                                        uid="valueAxis"
+                                                        type="Measure"
+                                                        values="Completed Count" />
+                                                    <viz.feeds:FeedItem
+                                                        uid="status"
+                                                        type="Measure"
+                                                        values="Status" />
+                                                    <viz.feeds:FeedItem
+                                                        uid="categoryAxis"
+                                                        type="Dimension"
+                                                        values="Execution Date" />
+                                                    <viz.feeds:FeedItem
+                                                        uid="color"
+                                                        type="Dimension"
+                                                        values="Tenant" />        
+                                            </viz:feeds>
+                                        </viz:VizFrame>
+                                    </VBox>
+                                </f:content>
+                            </f:Card>
+                             <f:Card  width="27vw" height="400px">
+                                <f:content>
+                                    <VBox  >
+                                        <!-- <Text text="On Going Automations Analysis" class="sapUiSmallMarginBottom sapUiLargeFont responseText"/> -->
+                                        <viz:VizFrame id="RunningChart" height="370px" width="26vw" vizType='stacked_column'>
+                                            <viz:dataset>
+                                                <viz.data:FlattenedDataset data="{automationDetailsModel>/flattenedRunningData}">
+                                                   <viz.data:measures>
+                                                    <viz.data:MeasureDefinition
+                                                        name="RunningCount"
+                                                        value="{automationDetailsModel>runningCount}" />
+                                                </viz.data:measures>
+                                                    <viz.data:dimensions>
+                                                    <viz.data:DimensionDefinition
+                                                        name="Execution Date"
+                                                        value="{automationDetailsModel>executionDate}" />
+                                                    <viz.data:DimensionDefinition
+                                                        name="Tenant"
+                                                        value="{automationDetailsModel>tenant}" />
+                                                </viz.data:dimensions>       
+                                                </viz.data:FlattenedDataset>
+                                            </viz:dataset>
+                                            <viz:feeds>
+                                                <viz.feeds:FeedItem
+                                                        uid="valueAxis"
+                                                        type="Measure"
+                                                        values="RunningCount" />
+                                                    <viz.feeds:FeedItem
+                                                        uid="categoryAxis"
+                                                        type="Dimension"
+                                                        values="Execution Date" />
+                                                    <viz.feeds:FeedItem
+                                                        uid="color"
+                                                        type="Dimension"
+                                                        values="Tenant" />
+                                            </viz:feeds>
+                                        </viz:VizFrame>
+                                    </VBox>
+                                </f:content>
+                            </f:Card>
+                            </HBox>
+                        </VBox>
+                    </VBox>
+                </IconTabFilter>
+
+                        </items>
+                    </IconTabBar>
+                </ScrollContainer>
+            </VBox>
+        </f:content>
+
+    </f:DynamicPage>
+</mvc:View>
